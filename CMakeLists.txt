@@ -1,10 +1,8 @@
-# levmar CMake file; see http://www.cmake.org and 
-#                        http://www.insightsoftwareconsortium.org/wiki/index.php/CMake_Tutorial
-
 CMAKE_MINIMUM_REQUIRED(VERSION 3.11)
 PROJECT(LEVMAR VERSION 2.6
         LANGUAGES C)
 
+      
 SET(HAVE_LAPACK 1 CACHE BOOL "Do we have LAPACK/BLAS?")
 # the directory where the lapack/blas/f2c libraries reside
 SET(LAPACKBLAS_DIR "/usr/lib" CACHE PATH "Path to lapack/blas libraries")
@@ -17,7 +15,7 @@ ENDIF(HAVE_PLASMA)
 OPTION(BUILD_DEMO "Build demo program?" OFF)
 OPTION(SINGLE_PRECISION "Single precision?" OFF)
 OPTION(DOUBLE_PRECISION "Double precision?" ON)
-OPTION(RETAIN_MEMORY "retain memory after each call?" OFF)
+OPTION(RETAIN_MEMORY "retain memory after each call?" ON)
 
 if (RETAIN_MEMORY)
   SET(LINSOLVERS_RETAIN_MEMORY 1)
@@ -87,6 +85,17 @@ ADD_LIBRARY(levmar STATIC
 
 target_include_directories(levmar PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
+# Treat important warnings as errors: for MSVC promote C4113 to error
+# and optionally enable /WX to fail on any warning. For other compilers
+# enable -Werror as a conservative fallback.
+if(MSVC)
+  # Promote specific warning C4113 (function pointer parameter mismatch) to error
+  target_compile_options(levmar PRIVATE /we4113 /WX)
+else()
+  # Treat all warnings as errors for GCC/Clang
+  target_compile_options(levmar PRIVATE -Werror)
+endif()
+
 # demo program
 IF(BUILD_DEMO)
   SET(LIBS levmar)
@@ -140,3 +149,4 @@ export(TARGETS levmar NAMESPACE levmar::
 # Install the header file and export the target
 install(TARGETS levmar EXPORT ${targets_export_name} DESTINATION lib)
 install(FILES ${PROJECT_SOURCE_DIR}/include/levmar.h DESTINATION include)
+
